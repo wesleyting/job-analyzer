@@ -26,10 +26,10 @@ corepack pnpm install
 - Paste and run the contents of `supabase/schema.sql`.
 - Open Project Settings, then API.
 - Copy the Project URL into `NEXT_PUBLIC_SUPABASE_URL`.
-- Copy the anon public key into `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-- Copy the service role key into `SUPABASE_SERVICE_ROLE_KEY`.
+- Copy the publishable key into `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- For the safest setup, create/copy a server secret key into `SUPABASE_SECRET_KEY`.
 
-Keep the service role key server-side only. Do not expose it in browser code.
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` is designed to be public and can be used in browser code. `SUPABASE_SECRET_KEY` is private and must stay server-side only.
 
 3. Create a DeepSeek API key:
 
@@ -41,8 +41,8 @@ Keep the service role key server-side only. Do not expose it in browser code.
 
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+SUPABASE_SECRET_KEY=
 DEEPSEEK_API_KEY=
 ```
 
@@ -59,16 +59,34 @@ Then open `http://localhost:3000`.
 Add the same four environment variables in Vercel Project Settings before deploying:
 
 - `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `SUPABASE_SECRET_KEY`
 - `DEEPSEEK_API_KEY`
 
 The Supabase schema still needs to be run once in Supabase before the deployed app can save jobs.
+
+## Keys and GitHub
+
+Do not commit `.env.local`. It is already listed in `.gitignore`.
+
+Safe to be public:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+
+Keep private:
+
+- `SUPABASE_SECRET_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `DEEPSEEK_API_KEY`
+
+This app does all Supabase writes from server API routes. Use `SUPABASE_SECRET_KEY` for a private personal tool. If you only use the publishable key, you must loosen Row Level Security policies, which is not recommended for a deployed public URL.
 
 ## Notes
 
 - Analysis is intentionally conservative. Missing or unclear scalar fields are returned as `Not specified`.
 - Include and exclude filters only change the visible list. They do not mutate saved jobs.
 - Filter options grow from analyzed jobs. Common aliases are normalized first, so terms like `HTML5` and `HTML`, or `React.js` and `React`, match the same filter.
+- Delete removes an analyzed job from the database.
 - Export copies a structured Markdown report for selected jobs.
 - PDF export, accounts, resume generation, and cover letters are intentionally out of scope.

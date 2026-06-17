@@ -18,12 +18,14 @@ const excludeExamples = ["WordPress", "DevOps", "Agency", "Customer-Facing"];
 
 export default function Home() {
   const [rawInput, setRawInput] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [includeFilter, setIncludeFilter] = useState("");
   const [excludeFilter, setExcludeFilter] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [status, setStatus] = useState("Ready");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/jobs")
@@ -63,7 +65,7 @@ export default function Home() {
 
   async function analyzeJob(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!rawInput.trim()) {
+    if (!rawInput.trim() && !sourceUrl.trim()) {
       setStatus("Paste a job URL or description first.");
       return;
     }
@@ -74,13 +76,14 @@ export default function Home() {
       const response = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rawInput })
+        body: JSON.stringify({ description: rawInput, sourceUrl })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Analysis failed.");
 
       setJobs((current) => [data.job, ...current]);
       setRawInput("");
+      setSourceUrl("");
       setSelectedIds((current) => [...current, data.job.id]);
       setStatus("Job analyzed and saved.");
     } catch (error) {
@@ -100,6 +103,27 @@ export default function Home() {
     setStatus(`Copied ${selectedJobs.length} job${selectedJobs.length === 1 ? "" : "s"} to clipboard.`);
   }
 
+  async function deleteJob(job: JobRecord) {
+    const confirmed = window.confirm(`Delete "${job.title}" from saved jobs?`);
+    if (!confirmed) return;
+
+    setDeletingId(job.id);
+    setStatus("Deleting job...");
+    try {
+      const response = await fetch(`/api/jobs/${job.id}`, { method: "DELETE" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Delete failed.");
+
+      setJobs((current) => current.filter((currentJob) => currentJob.id !== job.id));
+      setSelectedIds((current) => current.filter((selectedId) => selectedId !== job.id));
+      setStatus("Job deleted.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Delete failed.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   function toggleSelected(id: string) {
     setSelectedIds((current) =>
       current.includes(id) ? current.filter((selectedId) => selectedId !== id) : [...current, id]
@@ -113,8 +137,7 @@ export default function Home() {
           <div>
             <h1 className="text-3xl font-semibold tracking-normal text-ink">Job Market Analyzer</h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              Paste a job URL or raw posting, keep structured notes, filter the market, and copy a clean
-              report into ChatGPT.
+              Paste a job description, add the listing URL when you have it, and quickly scan what matters.
             </p>
           </div>
           <div className="rounded border border-line bg-white px-3 py-2 text-sm text-slate-700">{status}</div>
@@ -124,7 +147,7 @@ export default function Home() {
           <div className="flex flex-col gap-6">
             <form onSubmit={analyzeJob} className="rounded border border-line bg-white p-4 shadow-sm">
               <label htmlFor="job-input" className="text-sm font-medium text-ink">
-                Job URL or description
+                Job description
               </label>
               <textarea
                 id="job-input"
@@ -132,10 +155,22 @@ export default function Home() {
                 onChange={(event) => setRawInput(event.target.value)}
                 rows={9}
                 className="mt-2 w-full resize-y rounded border border-line bg-white p-3 text-sm leading-6 outline-none focus:border-accent focus:ring-2 focus:ring-teal-100"
-                placeholder="Paste a job link or the full job description here..."
+                placeholder="Paste the copied job description here..."
+              />
+              <label htmlFor="source-url" className="mt-3 block text-sm font-medium text-ink">
+                Source URL
+              </label>
+              <input
+                id="source-url"
+                value={sourceUrl}
+                onChange={(event) => setSourceUrl(event.target.value)}
+                className="mt-2 w-full rounded border border-line bg-white px-3 py-2 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-teal-100"
+                placeholder="https://example.com/job-posting"
               />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs text-slate-500">Unclear fields are stored as Not specified.</p>
+                <p className="text-xs text-slate-500">
+                  You can paste only text, only a URL, or both. The URL field takes priority.
+                </p>
                 <button
                   type="submit"
                   disabled={isAnalyzing}
@@ -218,26 +253,41 @@ export default function Home() {
                         <span className="min-w-0">
                           <span className="block text-lg font-semibold text-ink">{job.title}</span>
                           <span className="block text-sm text-slate-600">
-                            {job.company} · {job.location}
+                            {job.company} - {formatLocation(job.location)}
                           </span>
                         </span>
                       </label>
-                      <a
-                        href={job.source_url === "Not specified" ? undefined : job.source_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="break-all text-sm font-medium text-accent hover:underline"
-                      >
-                        {job.source_url}
-                      </a>
+                      <div className="flex min-w-0 flex-col items-start gap-2 md:items-end">
+                        {job.source_url === "Not specified" ? (
+                          <span className="text-sm text-slate-500">No URL</span>
+                        ) : (
+                          <a
+                            href={job.source_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="max-w-full truncate text-sm font-medium text-accent hover:underline md:max-w-72"
+                            title={job.source_url}
+                          >
+                            Open listing
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => deleteJob(job)}
+                          disabled={deletingId === job.id}
+                          className="rounded border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {deletingId === job.id ? "Deleting..." : "Delete"}
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="mt-4 grid gap-4 xl:grid-cols-2">
+                    <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
                       <BulletBlock title="Summary" items={job.short_summary} />
                       <BulletBlock title="Actual work" items={job.actual_work} />
                     </div>
 
-                    <div className="mt-4 grid gap-3 md:grid-cols-2">
+                    <div className="mt-4 grid gap-3 md:grid-cols-3">
                       <MetaLine label="Salary" value={job.salary} />
                       <MetaLine label="Employment" value={job.employment_type} />
                       <MetaLine label="Seniority" value={job.seniority} />
@@ -463,4 +513,40 @@ function formatBullets(items: string[]) {
 
 function formatList(items: string[]) {
   return items.length ? items.join(", ") : "Not specified";
+}
+
+function formatLocation(location: string) {
+  const value = location.trim();
+  if (!value || value === "Not specified") return "Not specified";
+
+  const lower = value.toLowerCase();
+  const beforeParenthesis = value.split("(")[0].trim();
+  const hasLongParenthetical = /\([^)]*,[^)]*,[^)]*\)/.test(value);
+  const canadaSignals = [
+    "alberta",
+    "british columbia",
+    "manitoba",
+    "new brunswick",
+    "newfoundland",
+    "nova scotia",
+    "ontario",
+    "prince edward island",
+    "quebec",
+    "saskatchewan",
+    "canada"
+  ];
+
+  if (lower.includes("remote") && canadaSignals.some((signal) => lower.includes(signal))) {
+    return "Remote - Canada";
+  }
+
+  if (lower.includes("remote") && hasLongParenthetical) {
+    return "Remote";
+  }
+
+  if (hasLongParenthetical && beforeParenthesis) {
+    return beforeParenthesis;
+  }
+
+  return value.length > 70 ? `${value.slice(0, 67).trim()}...` : value;
 }

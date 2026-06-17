@@ -40,12 +40,13 @@ const roleTagGuide = [
   "Startup"
 ].join(", ");
 
-export function normalizeAnalysis(value: unknown, rawInput: string): JobAnalysis {
+export function normalizeAnalysis(value: unknown, rawInput: string, explicitUrl?: string): JobAnalysis {
   const parsed = jobAnalysisSchema.parse(value);
-  const fallbackUrl = extractUrl(rawInput) || "Not specified";
+  const fallbackUrl = cleanUrl(explicitUrl) || extractUrl(rawInput) || "Not specified";
 
   return {
     ...parsed,
+    location: compactLocation(parsed.location),
     source_url: parsed.source_url === "Not specified" ? fallbackUrl : parsed.source_url,
     short_summary: clampList(parsed.short_summary, 5),
     actual_work: clampList(parsed.actual_work, 5),
@@ -60,14 +61,14 @@ export function normalizeAnalysis(value: unknown, rawInput: string): JobAnalysis
   };
 }
 
-export async function analyzeWithDeepSeek(rawInput: string): Promise<JobAnalysis> {
+export async function analyzeWithDeepSeek(rawInput: string, explicitUrl?: string): Promise<JobAnalysis> {
   const apiKey = process.env.DEEPSEEK_API_KEY;
   if (!apiKey) {
     throw new Error("DEEPSEEK_API_KEY is not configured.");
   }
 
-  const sourceUrl = extractUrl(rawInput);
-  const content = sourceUrl ? await fetchReadableText(sourceUrl, rawInput) : rawInput;
+  const sourceUrl = cleanUrl(explicitUrl) || extractUrl(rawInput);
+  const content = sourceUrl ? await getAnalysisContent(sourceUrl, rawInput) : rawInput;
   const payload = await fetch("https://api.deepseek.com/chat/completions", {
     method: "POST",
     headers: {
@@ -82,7 +83,7 @@ export async function analyzeWithDeepSeek(rawInput: string): Promise<JobAnalysis
         {
           role: "system",
           content:
-            "You extract job posting information into strict JSON. Do not invent details. If unclear or absent, use \"Not specified\" for scalar fields and [] for lists. Extract every detected skill, tool, framework, platform, database, cloud service, AI/LLM tool, and role tag. Keep short_summary and actual_work to 3-5 concise bullets each."
+            "You extract job posting information into strict JSON for a fast at-a-glance job research tool. Do not invent details. If unclear or absent, use \"Not specified\" for scalar fields and [] for lists. Extract every detected skill, tool, framework, platform, database, cloud service, AI/LLM tool, and role tag. Prefer concrete facts over generic phrasing."
         },
         {
           role: "user",
@@ -109,6 +110,21 @@ export async function analyzeWithDeepSeek(rawInput: string): Promise<JobAnalysis
 
 Role tags should be simple labels, such as: ${roleTagGuide}.
 
+Location rules:
+- Keep location short for scanning.
+- Use examples like "Remote", "Remote - Canada", "Hybrid - Vancouver", "Toronto, ON", or "Not specified".
+- Do not list every eligible province/state. If a long eligibility list is shown, compress it to the useful region.
+
+Summary rules:
+- Make each bullet specific enough that a person can understand the job instantly.
+- Mention the role focus, product/domain, standout requirements, unusual constraints, and compensation only when present.
+- Avoid generic bullets like "work with cross-functional teams" unless the posting gives a specific team/workflow.
+
+Actual work rules:
+- Describe concrete day-to-day work from the posting, not vague responsibilities.
+- Mention specific tasks, systems, audiences, deliverables, workflows, or tools when present.
+- If the posting is vague, say what is actually stated instead of filling gaps.
+
 Source URL if present: ${sourceUrl || "Not specified"}
 
 Job content:
@@ -129,11 +145,27 @@ ${content.slice(0, 24000)}`
     throw new Error("DeepSeek returned an empty response.");
   }
 
-  return normalizeAnalysis(JSON.parse(text), rawInput);
+  return normalizeAnalysis(JSON.parse(text), rawInput, sourceUrl);
 }
 
 function extractUrl(value: string) {
   return value.match(/https?:\/\/[^\s)]+/i)?.[0];
+}
+
+function cleanUrl(value?: string) {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  return extractUrl(trimmed) || trimmed;
+}
+
+async function getAnalysisContent(url: string, rawInput: string) {
+  const pastedText = rawInput.replace(/https?:\/\/[^\s)]+/gi, " ").replace(/\s+/g, " ").trim();
+
+  if (pastedText.length > 500) {
+    return rawInput;
+  }
+
+  return fetchReadableText(url, rawInput);
 }
 
 async function fetchReadableText(url: string, fallback: string) {
@@ -163,4 +195,44 @@ function clampList(items: string[], max: number) {
 
 function cleanList(items: string[]) {
   return canonicalizeList(items);
+}
+
+function compactLocation(location: string) {
+  const value = location.trim();
+  if (!value || value === "Not specified") return "Not specified";
+
+  const lower = value.toLowerCase();
+  const beforeParenthesis = value.split("(")[0].trim();
+  const hasLongParenthetical = /\([^)]*,[^)]*,[^)]*\)/.test(value);
+  const canadaSignals = [
+    "alberta",
+    "british columbia",
+    "manitoba",
+    "new brunswick",
+    "newfoundland",
+    "nova scotia",
+    "ontario",
+    "prince edward island",
+    "quebec",
+    "saskatchewan",
+    "canada"
+  ];
+
+  if (lower.includes("remote") && canadaSignals.some((signal) => lower.includes(signal))) {
+    return "Remote - Canada";
+  }
+
+  if (lower.includes("remote") && hasLongParenthetical) {
+    return "Remote";
+  }
+
+  if (hasLongParenthetical && beforeParenthesis) {
+    return beforeParenthesis;
+  }
+
+  if (value.length > 70 && beforeParenthesis) {
+    return beforeParenthesis;
+  }
+
+  return value.length > 70 ? `${value.slice(0, 67).trim()}...` : value;
 }
