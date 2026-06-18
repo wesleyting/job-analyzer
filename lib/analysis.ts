@@ -121,6 +121,8 @@ Location rules:
 - Keep location short for scanning.
 - Use examples like "Remote", "Remote - Canada", "Hybrid - Vancouver", "Toronto, ON", or "Not specified".
 - Do not list every eligible province/state. If a long eligibility list is shown, compress it to the useful region.
+- If the job is remote, hybrid, or on-site, make that obvious in the location field.
+- If a city is listed but the job is remote, prefer "Remote - City/Region" or "Remote" over just the city.
 
 Summary rules:
 - Make each bullet specific enough that a person can understand the job instantly.

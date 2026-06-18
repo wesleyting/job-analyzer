@@ -252,33 +252,34 @@ export default function Home() {
                         />
                         <span className="min-w-0">
                           <span className="block text-lg font-semibold text-ink">{job.title}</span>
-                          <span className="block text-sm text-slate-600">
-                            {job.company} - {formatLocation(job.location)}
-                          </span>
+                          <span className="block text-sm text-slate-600">{job.company}</span>
                         </span>
                       </label>
-                      <div className="flex min-w-0 flex-col items-start gap-2 md:items-end">
-                        {job.source_url === "Not specified" ? (
-                          <span className="text-sm text-slate-500">No URL</span>
-                        ) : (
-                          <a
-                            href={job.source_url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="max-w-full truncate text-sm font-medium text-accent hover:underline md:max-w-72"
-                            title={job.source_url}
+                      <div className="flex min-w-0 flex-col items-start gap-3 md:items-end">
+                        <LocationBadge location={job.location} />
+                        <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                          {job.source_url === "Not specified" ? (
+                            <span className="text-sm text-slate-500">No URL</span>
+                          ) : (
+                            <a
+                              href={job.source_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="max-w-full truncate text-sm font-medium text-accent hover:underline md:max-w-72"
+                              title={job.source_url}
+                            >
+                              Open listing
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => deleteJob(job)}
+                            disabled={deletingId === job.id}
+                            className="rounded border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                           >
-                            Open listing
-                          </a>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => deleteJob(job)}
-                          disabled={deletingId === job.id}
-                          className="rounded border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {deletingId === job.id ? "Deleting..." : "Delete"}
-                        </button>
+                            {deletingId === job.id ? "Deleting..." : "Delete"}
+                          </button>
+                        </div>
                       </div>
                     </div>
 
@@ -399,6 +400,31 @@ function MetaLine({ label, value }: { label: string; value: string }) {
     <div className="rounded border border-line px-3 py-2">
       <span className="block text-xs font-semibold uppercase text-slate-500">{label}</span>
       <span className="mt-1 block text-sm text-ink">{value}</span>
+    </div>
+  );
+}
+
+function LocationBadge({ location }: { location: string }) {
+  const label = formatLocation(location);
+  const mode = getWorkplaceMode(location);
+  const modeTone =
+    mode === "Remote"
+      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+      : mode === "Hybrid"
+        ? "border-sky-200 bg-sky-50 text-sky-800"
+        : mode === "On-site"
+          ? "border-amber-200 bg-amber-50 text-amber-800"
+          : "border-slate-200 bg-slate-50 text-slate-700";
+
+  return (
+    <div className="flex max-w-full flex-wrap items-center gap-2 md:justify-end">
+      <span className={`rounded border px-2.5 py-1 text-xs font-semibold ${modeTone}`}>{mode}</span>
+      <span
+        className="max-w-full truncate rounded border border-line bg-white px-2.5 py-1 text-xs font-semibold text-ink md:max-w-80"
+        title={location}
+      >
+        {label}
+      </span>
     </div>
   );
 }
@@ -550,4 +576,12 @@ function formatLocation(location: string) {
   }
 
   return value.length > 70 ? `${value.slice(0, 67).trim()}...` : value;
+}
+
+function getWorkplaceMode(location: string) {
+  const lower = location.toLowerCase();
+  if (lower.includes("remote")) return "Remote";
+  if (lower.includes("hybrid")) return "Hybrid";
+  if (lower.includes("on-site") || lower.includes("onsite") || lower.includes("in office")) return "On-site";
+  return "Location";
 }
