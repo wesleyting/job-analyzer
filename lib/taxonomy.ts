@@ -6,14 +6,20 @@ const canonicalTerms: Record<string, string> = {
   "amazon web services": "AWS",
   "aws": "AWS",
   "azure": "Azure",
+  "cdn": "CDN",
   "c sharp": "C#",
   "c#": "C#",
   "ci cd": "CI/CD",
   "cicd": "CI/CD",
   "css": "CSS",
   "css3": "CSS",
+  "cpanel": "cPanel",
   "customer facing": "Customer-Facing",
   "customer-facing": "Customer-Facing",
+  "digital ocean": "DigitalOcean",
+  "digitalocean": "DigitalOcean",
+  "dns": "DNS",
+  "dns management": "DNS",
   "dev ops": "DevOps",
   "devops": "DevOps",
   "e commerce": "Ecommerce",
@@ -71,12 +77,42 @@ const canonicalTerms: Record<string, string> = {
   "vue js": "Vue",
   "vue.js": "Vue",
   "wordpress": "WordPress",
+  "wordpress plugin": "WordPress Plugin",
+  "wordpress plugins": "WordPress Plugin",
+  "woocommerce": "WooCommerce",
   "wp": "WordPress"
 };
+
+const phraseRules: Array<[RegExp, string]> = [
+  [/\bhosting platforms?\b.*\b(digitalocean|cPanel|wordpress|managed wordpress)\b/i, "Hosting"],
+  [/\bmanaged wordpress hosting\b/i, "WordPress Hosting"],
+  [/\bwordpress plugin(s)?\b/i, "WordPress Plugin"],
+  [/\bwoocommerce\b/i, "WooCommerce"],
+  [/\bwordpress\b/i, "WordPress"],
+  [/\bcloudflare\b/i, "Cloudflare"],
+  [/\bcdn\b/i, "CDN"],
+  [/\bdns\b/i, "DNS"],
+  [/\bdigitalocean\b/i, "DigitalOcean"],
+  [/\bcpanel\b/i, "cPanel"]
+];
+
+const noisyPhrasePatterns = [
+  /\bor other\b/i,
+  /\blike\b/i,
+  /\bsuch as\b/i,
+  /\bplatforms?\b/i,
+  /\bsetup\b/i,
+  /\bmanagement\b/i
+];
 
 export function canonicalizeTerm(term: string) {
   const cleaned = term.trim().replace(/\s+/g, " ");
   if (!cleaned) return "";
+
+  const phraseMatch = phraseRules.find(([pattern]) => pattern.test(cleaned));
+  if (phraseMatch && shouldReducePhrase(cleaned)) {
+    return phraseMatch[1];
+  }
 
   const key = normalizeKey(cleaned);
   return canonicalTerms[key] || cleaned;
@@ -108,4 +144,8 @@ export function normalizeKey(term: string) {
     .replace(/[._-]/g, " ")
     .replace(/[^a-z0-9+#/ ]+/g, "")
     .replace(/\s+/g, " ");
+}
+
+function shouldReducePhrase(term: string) {
+  return term.length > 28 || noisyPhrasePatterns.some((pattern) => pattern.test(term));
 }

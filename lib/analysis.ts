@@ -83,7 +83,7 @@ export async function analyzeWithDeepSeek(rawInput: string, explicitUrl?: string
         {
           role: "system",
           content:
-            "You extract job posting information into strict JSON for a fast at-a-glance job research tool. Do not invent details. If unclear or absent, use \"Not specified\" for scalar fields and [] for lists. Extract every detected skill, tool, framework, platform, database, cloud service, AI/LLM tool, and role tag. Prefer concrete facts over generic phrasing."
+            "You extract job posting information into strict JSON for a fast at-a-glance job research tool. Do not invent details. If unclear or absent, use \"Not specified\" for scalar fields and [] for lists. Extract every detected skill, tool, framework, platform, database, cloud service, AI/LLM tool, and role tag. Prefer concrete facts over generic phrasing. For list fields, use short canonical labels, not copied phrases."
         },
         {
           role: "user",
@@ -109,6 +109,13 @@ export async function analyzeWithDeepSeek(rawInput: string, explicitUrl?: string
 }
 
 Role tags should be simple labels, such as: ${roleTagGuide}.
+
+List field rules:
+- Keep required_skills, preferred_skills, tools_and_platforms, frameworks, databases, cloud, ai_llm_tools, and role_tags as short labels.
+- Do not copy long phrases like "WooCommerce or other e-commerce platforms" or "Hosting platforms like DigitalOcean, cPanel, or managed WordPress hosting".
+- Split specific items when useful, but avoid generic phrase clutter.
+- Prefer "WordPress", "WordPress Plugin", "WooCommerce", "Cloudflare", "CDN", "DNS", "DigitalOcean", "cPanel", or "Hosting" over long descriptions.
+- If a phrase says "X or other Y", extract the concrete X and only add Y if it is genuinely useful as a filter.
 
 Location rules:
 - Keep location short for scanning.

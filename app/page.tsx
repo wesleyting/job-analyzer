@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { canonicalizeTerm, normalizeKey } from "@/lib/taxonomy";
+import { canonicalizeList, canonicalizeTerm, normalizeKey } from "@/lib/taxonomy";
 import type { JobRecord, ListField } from "@/lib/types";
 import { listFields } from "@/lib/types";
 
@@ -55,7 +55,7 @@ export default function Home() {
     return Array.from(
       new Set(
         jobs.flatMap((job) =>
-          listFields.flatMap((field) => job[field]).filter((value) => value !== "Not specified")
+          canonicalizeList(listFields.flatMap((field) => job[field])).filter((value) => value !== "Not specified")
         )
       )
     ).sort((a, b) => a.localeCompare(b));
@@ -404,6 +404,7 @@ function MetaLine({ label, value }: { label: string; value: string }) {
 }
 
 function ChipGroup({ title, values, tone }: { title: string; values: string[]; tone: "teal" | "slate" | "coral" }) {
+  const displayValues = canonicalizeList(values);
   const chipTone =
     tone === "teal"
       ? "border-teal-200 bg-teal-50 text-teal-800"
@@ -415,7 +416,7 @@ function ChipGroup({ title, values, tone }: { title: string; values: string[]; t
     <div>
       <h3 className="text-sm font-semibold text-ink">{title}</h3>
       <div className="mt-2 flex flex-wrap gap-2">
-        {(values.length ? values : ["Not specified"]).map((value) => (
+        {(displayValues.length ? displayValues : ["Not specified"]).map((value) => (
           <span key={value} className={`rounded border px-2 py-1 text-xs font-medium ${chipTone}`}>
             {value}
           </span>
@@ -466,7 +467,7 @@ function searchableTerms(job: JobRecord) {
 function countField(jobs: JobRecord[], field: ListField): Array<[string, number]> {
   const counts = new Map<string, number>();
   jobs.forEach((job) => {
-    job[field].forEach((value) => {
+    canonicalizeList(job[field]).forEach((value) => {
       if (value === "Not specified") return;
       counts.set(value, (counts.get(value) || 0) + 1);
     });
