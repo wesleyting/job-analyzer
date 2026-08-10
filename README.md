@@ -1,88 +1,55 @@
 # Job Market Analyzer
 
-A private job-research dashboard that turns pasted job descriptions into structured, searchable records.
+A personal dashboard for turning job descriptions into structured, searchable research.
 
-The app uses DeepSeek to classify a listing, stores the result in Supabase, and makes it easier to compare recurring skills, tools, frameworks, and role types across saved jobs.
+DeepSeek extracts consistent role data from each pasted listing, Supabase stores the results, and the interface makes it easier to compare recurring skills, tools, frameworks, and role types.
 
-## Features
+## What it does
 
-- Analyze pasted job descriptions into consistent, validated fields
-- Save and review listings in Supabase
-- Filter jobs by skills, tools, frameworks, and role tags
-- Compare recurring requirements across saved jobs
-- Export selected listings as a structured Markdown report
-- Protect the dashboard and all job-data API routes with a personal access password
+- Converts pasted job descriptions into validated, structured records
+- Filters saved jobs by skills, tools, frameworks, and role tags
+- Counts recurring requirements across saved listings
+- Exports selected listings as a Markdown report
+- Stores source URLs as references without fetching them on the server
 
-Source URLs are stored only as optional reference links. The server does not fetch user-provided URLs.
+## Technical highlights
+
+- Next.js and TypeScript application architecture
+- Zod validation for requests and AI-generated data
+- Supabase persistence through a server-only database client
+- Input limits before paid API calls
+- Server-side URL fetching intentionally disabled
 
 ## Stack
 
-- Next.js and TypeScript
-- Tailwind CSS
-- Supabase and PostgreSQL
-- DeepSeek API
-- Zod
-- Signed HTTP-only session cookies with `jose`
+Next.js · TypeScript · Tailwind CSS · Supabase/PostgreSQL · DeepSeek API · Zod
 
-## Local setup
-
-1. Install dependencies:
+## Run locally
 
 ```bash
 corepack pnpm install
 ```
 
-2. Create a Supabase project and run `supabase/schema.sql` in its SQL editor.
-
-3. Copy `.env.example` to `.env.local` and add the required values:
+Copy `.env.example` to `.env.local` and provide:
 
 ```env
-APP_PASSWORD=
-SESSION_SECRET=
 NEXT_PUBLIC_SUPABASE_URL=
 SUPABASE_SECRET_KEY=
 DEEPSEEK_API_KEY=
 ```
 
-Use a password-manager-generated value of at least 16 characters for `APP_PASSWORD`.
-
-Generate a session secret with:
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
-```
-
-`SUPABASE_SERVICE_ROLE_KEY` is also accepted as an alternative to `SUPABASE_SECRET_KEY`.
-
-4. Start the development server:
+Run `supabase/schema.sql` in the Supabase SQL editor, then start the app:
 
 ```bash
 corepack pnpm dev
 ```
 
-Then open [http://localhost:3000](http://localhost:3000) and enter the configured access password.
+Open [http://localhost:3000](http://localhost:3000).
 
-## Deployment
+## Availability
 
-This is intentionally a single-user personal tool, not a public multi-user service.
+There is no public demo because this is a personal research tool that stores private job-search data and uses a paid analysis API.
 
-When deploying to Vercel, add all five environment variables to both Preview and Production. The password gate covers the dashboard and every job-data route. Sessions last seven days and are stored in signed, HTTP-only cookies.
+This project is intended to run locally. Do not deploy it publicly without adding authentication and rate limiting.
 
-To sign out every existing session, rotate `SESSION_SECRET` and redeploy. To change future logins, update `APP_PASSWORD`.
-
-There is no public live demo because saved job descriptions are private and each analysis uses a paid API.
-
-## Security notes
-
-- Never commit `.env.local` or any other environment file.
-- Keep `APP_PASSWORD`, `SESSION_SECRET`, the Supabase secret/service-role key, and `DEEPSEEK_API_KEY` server-side.
-- Job descriptions submitted for analysis are sent to DeepSeek and stored in Supabase.
-- The app requires pasted listing text and never fetches the optional source URL, avoiding server-side request forgery through URL imports.
-- Input lengths are capped before invoking DeepSeek.
-
-## Commands
-
-```bash
-corepack pnpm lint
-corepack pnpm build
-```
+Never commit `.env.local` or expose the Supabase secret/service-role key or DeepSeek API key. Submitted descriptions are processed by DeepSeek and stored in Supabase.

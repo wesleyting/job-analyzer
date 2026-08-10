@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { analyzeWithDeepSeek, normalizeSourceUrl } from "@/lib/analysis";
-import { requestHasValidSession, unauthorizedResponse } from "@/lib/session";
 import { getSupabaseServerClient, hasSupabaseConfig } from "@/lib/supabase";
 
 const analyzeRequestSchema = z
@@ -13,10 +12,6 @@ const analyzeRequestSchema = z
   .strict();
 
 export async function POST(request: NextRequest) {
-  if (!(await requestHasValidSession(request))) {
-    return unauthorizedResponse();
-  }
-
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 30_000) {
     return NextResponse.json({ error: "The job description is too long." }, { status: 413 });

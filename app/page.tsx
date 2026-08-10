@@ -140,17 +140,7 @@ export default function Home() {
               Paste a job description, keep its source link when useful, and quickly scan what matters.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="rounded border border-line bg-white px-3 py-2 text-sm text-slate-700">{status}</div>
-            <form action="/api/auth/logout" method="post">
-              <button
-                type="submit"
-                className="rounded border border-line bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Sign out
-              </button>
-            </form>
-          </div>
+          <div className="rounded border border-line bg-white px-3 py-2 text-sm text-slate-700">{status}</div>
         </header>
 
         <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">

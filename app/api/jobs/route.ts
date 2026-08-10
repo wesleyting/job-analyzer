@@ -1,12 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
-import { requestHasValidSession, unauthorizedResponse } from "@/lib/session";
+import { NextResponse } from "next/server";
 import { getSupabaseServerClient, hasSupabaseConfig } from "@/lib/supabase";
 
-export async function GET(request: NextRequest) {
-  if (!(await requestHasValidSession(request))) {
-    return unauthorizedResponse();
-  }
-
+export async function GET() {
   if (!hasSupabaseConfig) {
     return NextResponse.json({ jobs: [], warning: "Supabase is not configured." });
   }
