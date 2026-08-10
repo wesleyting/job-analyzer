@@ -4,16 +4,14 @@ import type { JobRecord } from "./types";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serverKey =
   process.env.SUPABASE_SECRET_KEY ||
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 export const hasSupabaseConfig = Boolean(supabaseUrl && serverKey);
 
 export function getSupabaseServerClient() {
   if (!supabaseUrl || !serverKey) {
     throw new Error(
-      "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and either SUPABASE_SECRET_KEY or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY."
+      "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and either SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY."
     );
   }
 

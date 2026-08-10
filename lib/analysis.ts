@@ -42,12 +42,12 @@ const roleTagGuide = [
 
 export function normalizeAnalysis(value: unknown, rawInput: string, explicitUrl?: string): JobAnalysis {
   const parsed = jobAnalysisSchema.parse(value);
-  const fallbackUrl = cleanUrl(explicitUrl) || extractUrl(rawInput) || "Not specified";
+  const fallbackUrl = normalizeSourceUrl(explicitUrl) || normalizeSourceUrl(extractUrl(rawInput)) || "Not specified";
 
   return {
     ...parsed,
     location: compactLocation(parsed.location),
-    source_url: parsed.source_url === "Not specified" ? fallbackUrl : parsed.source_url,
+    source_url: fallbackUrl,
     short_summary: clampList(parsed.short_summary, 5),
     actual_work: clampList(parsed.actual_work, 5),
     required_skills: cleanList(parsed.required_skills),
@@ -67,8 +67,8 @@ export async function analyzeWithDeepSeek(rawInput: string, explicitUrl?: string
     throw new Error("DEEPSEEK_API_KEY is not configured.");
   }
 
-  const sourceUrl = cleanUrl(explicitUrl) || extractUrl(rawInput);
-  const content = sourceUrl ? await getAnalysisContent(sourceUrl, rawInput) : rawInput;
+  const sourceUrl = normalizeSourceUrl(explicitUrl) || normalizeSourceUrl(extractUrl(rawInput));
+  const content = rawInput;
   const payload = await fetch("https://api.deepseek.com/chat/completions", {
     method: "POST",
     headers: {
@@ -161,40 +161,17 @@ function extractUrl(value: string) {
   return value.match(/https?:\/\/[^\s)]+/i)?.[0];
 }
 
-function cleanUrl(value?: string) {
+export function normalizeSourceUrl(value?: string) {
   const trimmed = value?.trim();
-  if (!trimmed) return undefined;
-  return extractUrl(trimmed) || trimmed;
-}
+  if (!trimmed || trimmed.length > 2_048) return undefined;
 
-async function getAnalysisContent(url: string, rawInput: string) {
-  const pastedText = rawInput.replace(/https?:\/\/[^\s)]+/gi, " ").replace(/\s+/g, " ").trim();
-
-  if (pastedText.length > 500) {
-    return rawInput;
-  }
-
-  return fetchReadableText(url, rawInput);
-}
-
-async function fetchReadableText(url: string, fallback: string) {
   try {
-    const response = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 Job Market Analyzer"
-      },
-      next: { revalidate: 0 }
-    });
-    const html = await response.text();
-    return html
-      .replace(/<script[\s\S]*?<\/script>/gi, " ")
-      .replace(/<style[\s\S]*?<\/style>/gi, " ")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 30000);
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return undefined;
+    if (parsed.username || parsed.password) return undefined;
+    return parsed.toString();
   } catch {
-    return fallback;
+    return undefined;
   }
 }
 

@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requestHasValidSession, unauthorizedResponse } from "@/lib/session";
 import { getSupabaseServerClient, hasSupabaseConfig } from "@/lib/supabase";
 
-export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await requestHasValidSession(request))) {
+    return unauthorizedResponse();
+  }
+
   if (!hasSupabaseConfig) {
     return NextResponse.json({ error: "Supabase is not configured." }, { status: 500 });
   }

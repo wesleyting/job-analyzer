@@ -65,8 +65,8 @@ export default function Home() {
 
   async function analyzeJob(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!rawInput.trim() && !sourceUrl.trim()) {
-      setStatus("Paste a job URL or description first.");
+    if (!rawInput.trim()) {
+      setStatus("Paste a job description first.");
       return;
     }
 
@@ -137,10 +137,20 @@ export default function Home() {
           <div>
             <h1 className="text-3xl font-semibold tracking-normal text-ink">Job Market Analyzer</h1>
             <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              Paste a job description, add the listing URL when you have it, and quickly scan what matters.
+              Paste a job description, keep its source link when useful, and quickly scan what matters.
             </p>
           </div>
-          <div className="rounded border border-line bg-white px-3 py-2 text-sm text-slate-700">{status}</div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="rounded border border-line bg-white px-3 py-2 text-sm text-slate-700">{status}</div>
+            <form action="/api/auth/logout" method="post">
+              <button
+                type="submit"
+                className="rounded border border-line bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Sign out
+              </button>
+            </form>
+          </div>
         </header>
 
         <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -154,22 +164,24 @@ export default function Home() {
                 value={rawInput}
                 onChange={(event) => setRawInput(event.target.value)}
                 rows={9}
+                maxLength={24000}
                 className="mt-2 w-full resize-y rounded border border-line bg-white p-3 text-sm leading-6 outline-none focus:border-accent focus:ring-2 focus:ring-teal-100"
                 placeholder="Paste the copied job description here..."
               />
               <label htmlFor="source-url" className="mt-3 block text-sm font-medium text-ink">
-                Source URL
+                Source URL <span className="font-normal text-slate-500">(optional)</span>
               </label>
               <input
                 id="source-url"
                 value={sourceUrl}
                 onChange={(event) => setSourceUrl(event.target.value)}
+                maxLength={2048}
                 className="mt-2 w-full rounded border border-line bg-white px-3 py-2 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-teal-100"
                 placeholder="https://example.com/job-posting"
               />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-slate-500">
-                  You can paste only text, only a URL, or both. The URL field takes priority.
+                  Paste the listing text for analysis. The URL is saved only as a reference link.
                 </p>
                 <button
                   type="submit"
