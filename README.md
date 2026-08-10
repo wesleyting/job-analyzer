@@ -2,7 +2,9 @@
 
 A personal dashboard for turning job descriptions into structured, searchable research.
 
-DeepSeek extracts consistent role data from each pasted listing, Supabase stores the results, and the interface makes it easier to compare recurring skills, tools, frameworks, and role types.
+Each pasted description is sent to the DeepSeek API, validated against a Zod schema, and stored in Supabase so recurring skills, tools, frameworks, and role types can be compared across listings.
+
+![Job Market Analyzer dashboard with a job-description input, include and exclude filters, analyzed listings, and market-pattern counts](docs/screenshots/job-market-analyzer-dashboard.png)
 
 ## What it does
 
@@ -15,14 +17,14 @@ DeepSeek extracts consistent role data from each pasted listing, Supabase stores
 ## Technical highlights
 
 - Next.js and TypeScript application architecture
-- Zod validation for requests and AI-generated data
+- DeepSeek API responses validated with Zod before database storage
 - Supabase persistence through a server-only database client
-- Input limits before paid API calls
+- Request validation and input limits before paid API calls
 - Server-side URL fetching intentionally disabled
 
 ## Stack
 
-Next.js · TypeScript · Tailwind CSS · Supabase/PostgreSQL · DeepSeek API · Zod
+Next.js | TypeScript | Tailwind CSS | Supabase/PostgreSQL | DeepSeek API | Zod
 
 ## Run locally
 
